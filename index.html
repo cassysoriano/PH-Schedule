@@ -1,9 +1,11 @@
-<html lang="en"><head>
+<!DOCTYPE html>
+<html lang="en">
+<head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Attendance Register</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,wght@0,400;0,500;0,600;0,700;1,400&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
@@ -181,334 +183,26 @@ table.dt td.tw:not([style]){background:#F0EFEB}
     <div class="lh-badge">AR</div>
     <div class="lh-text">
       <h1>Attendance Register</h1>
-      <div class="sub" id="lh-sub">Administrator overview — private session</div>
+      <div class="sub" id="lh-sub">Monthly schedule submission</div>
     </div>
-    <div class="lh-right" id="lh-right"><div class="tabs"><button class="tab on" data-t="setup">Setup</button><button class="tab" data-t="roster">Roster</button><button class="tab" data-t="edit">Edit Entries</button><button class="tab" data-t="dash">Dashboard</button></div></div>
+    <div class="lh-right" id="lh-right"></div>
   </div>
-  <div id="notice-bar" style="display: flex;" class="notice">
+  <div id="notice-bar" style="display:none" class="notice">
     <span>Administrator session — do not share this view.</span>
     <button class="btn-g" id="btn-exit">Exit admin</button>
   </div>
-  <div id="sync-bar" class="sync-bar" style="display: none;">
-    <span class="sdot" id="sdot"></span>
-    <span id="smsg">Loaded</span>
+  <div id="sync-bar" class="sync-bar" style="display:none">
+    <span class="sdot spin" id="sdot"></span>
+    <span id="smsg">Loading…</span>
   </div>
-  <div id="v-gate" style="display: none;">
-    <div class="gate">
-      <p>Enter the administrator passcode to access roster management and the dashboard.</p>
-      <input type="password" id="gin" placeholder="Passcode" inputmode="numeric" autocomplete="off">
-      <div class="gate-err" id="gerr"></div>
-      <button class="btn btn-p" id="ggo" style="width:100%;justify-content:center">Enter</button>
-      <div style="margin-top:16px"><button class="btn-g" id="gback">← Back to entry</button></div>
-    </div></div>
-  <div id="v-setup" style="">
-    <div class="setup-wrap">
-      <h2>Database Setup</h2>
-      <p class="intro">Connect a free Firebase database so all contractors can access this register from any device — no account needed on their end. This takes about 3 minutes and is done only once.</p>
-
-      <div class="sbox">
-        <h3>Step 1 — Create a free Firebase project</h3>
-        <ol>
-          <li>Go to <a href="https://console.firebase.google.com" target="_blank" style="color:var(--accent-2);font-weight:600">console.firebase.google.com</a> and sign in with any Google account</li>
-          <li>Click <strong>Add project</strong>, give it any name, click through and hit <strong>Create project</strong></li>
-          <li>Once inside, click <strong>Build</strong> in the left sidebar → <strong>Realtime Database</strong></li>
-          <li>Click <strong>Create Database</strong>, choose any location, select <strong>Start in test mode</strong>, click <strong>Enable</strong></li>
-          <li>You will see a URL at the top of the database page that looks like:<br>
-            <code style="background:var(--accent-soft);padding:3px 8px;border-radius:2px;font-size:12px;display:inline-block;margin-top:6px">https://your-project-default-rtdb.firebaseio.com</code>
-          </li>
-          <li>Copy that URL</li>
-        </ol>
-      </div>
-
-      <div class="sbox">
-        <h3>Step 2 — Paste your database URL and download the ready-to-upload file</h3>
-        <p>Paste the URL you copied from Firebase and click Connect. Once connected, download the updated file and upload it to Netlify.</p>
-        <div class="sfield">
-          <input type="text" id="s-url" placeholder="https://your-project-default-rtdb.firebaseio.com" autocomplete="off" value="https://ph-monthly-schedule-default-rtdb.firebaseio.com">
-          <button class="btn btn-p" id="s-connect">Connect</button>
-        </div>
-        <div class="serr" id="s-err"></div>
-        <div class="screds" id="s-success" style="display:block">
-          <div class="screds-title">✓ Connected successfully</div>
-          <div class="scred-row">
-            <span>Your Firebase URL</span>
-            <code class="scred-val" id="s-url-display">https://ph-monthly-schedule-default-rtdb.firebaseio.com</code>
-          </div>
-          <p class="scred-note">Your database is connected. Download the updated file below — it has your Firebase URL already built in — then upload it to Netlify to share with contractors.</p>
-          <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
-            <button class="btn btn-p" id="s-download">⬇ Download ready-to-upload file</button>
-            <button class="btn" id="s-continue">Continue to Roster →</button>
-          </div>
-          <p class="scred-note" style="margin-top:12px">Upload the downloaded file to <a href="https://netlify.com/drop" target="_blank" style="color:var(--accent-2);font-weight:600">netlify.com/drop</a> to get a shareable link. Anyone who opens that link goes straight to the contractor entry — no setup, no login.</p>
-        </div>
-      </div>
-    </div></div>
-  <div id="v-con" style="display: none;"><p class="slabel">Step 1 — Select your name</p>
-    <div style="margin-bottom:26px">
-      <label class="flabel" style="display:block;margin-bottom:8px">Your name</label><select class="big-sel" id="nsel">
-      <option value="" disabled="" selected="">Choose from the roster…</option>
-      <option value="Rubelyn Aquino">Rubelyn Aquino</option><option value="Cassy Soriano">Cassy Soriano</option><option value="Franzh Bataan">Franzh Bataan</option><option value="Mikkie Gueco">Mikkie Gueco</option><option value="Randell Ty">Randell Ty</option><option value="Lorenzo Lioanag">Lorenzo Lioanag</option><option value="Jessica Zarate">Jessica Zarate</option><option value="Aira Aguado">Aira Aguado</option><option value="Marc Ignacio">Marc Ignacio</option><option value="Jan-Ray Hilomen">Jan-Ray Hilomen</option><option value="Melody Guarin">Melody Guarin</option><option value="Niel Tambaoan">Niel Tambaoan</option><option value="Marc Daniel Caracas">Marc Daniel Caracas</option><option value="Samantha Niedez">Samantha Niedez</option><option value="Jhon Mark Mejia">Jhon Mark Mejia</option><option value="Dominic Noe">Dominic Noe</option><option value="Christian David Jasmin">Christian David Jasmin</option><option value="Jean Collado">Jean Collado</option><option value="Danielle Marie">Danielle Marie</option><option value="Mary Cendana">Mary Cendana</option>
-    </select></div></div>
-  <div id="v-roster" style="display: none;"><p class="slabel">Manage contractor roster</p>
-    <div class="roster-bar">
-      <input type="text" id="nn" placeholder="Contractor full name">
-      <button class="btn btn-p" id="addbtn">Add to roster</button>
-    </div><table class="rt"><thead><tr><th>#</th><th>Name</th><th class="r"></th></tr></thead><tbody>
-      <tr>
-        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">1</td>
-        <td>Rubelyn Aquino</td>
-        <td class="r"><button class="btn-g" data-rm="Rubelyn Aquino">Remove</button></td>
-      </tr><tr>
-        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">2</td>
-        <td>Cassy Soriano</td>
-        <td class="r"><button class="btn-g" data-rm="Cassy Soriano">Remove</button></td>
-      </tr><tr>
-        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">3</td>
-        <td>Franzh Bataan</td>
-        <td class="r"><button class="btn-g" data-rm="Franzh Bataan">Remove</button></td>
-      </tr><tr>
-        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">4</td>
-        <td>Mikkie Gueco</td>
-        <td class="r"><button class="btn-g" data-rm="Mikkie Gueco">Remove</button></td>
-      </tr><tr>
-        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">5</td>
-        <td>Randell Ty</td>
-        <td class="r"><button class="btn-g" data-rm="Randell Ty">Remove</button></td>
-      </tr><tr>
-        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">6</td>
-        <td>Lorenzo Lioanag</td>
-        <td class="r"><button class="btn-g" data-rm="Lorenzo Lioanag">Remove</button></td>
-      </tr><tr>
-        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">7</td>
-        <td>Jessica Zarate</td>
-        <td class="r"><button class="btn-g" data-rm="Jessica Zarate">Remove</button></td>
-      </tr><tr>
-        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">8</td>
-        <td>Aira Aguado</td>
-        <td class="r"><button class="btn-g" data-rm="Aira Aguado">Remove</button></td>
-      </tr><tr>
-        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">9</td>
-        <td>Marc Ignacio</td>
-        <td class="r"><button class="btn-g" data-rm="Marc Ignacio">Remove</button></td>
-      </tr><tr>
-        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">10</td>
-        <td>Jan-Ray Hilomen</td>
-        <td class="r"><button class="btn-g" data-rm="Jan-Ray Hilomen">Remove</button></td>
-      </tr><tr>
-        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">11</td>
-        <td>Melody Guarin</td>
-        <td class="r"><button class="btn-g" data-rm="Melody Guarin">Remove</button></td>
-      </tr><tr>
-        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">12</td>
-        <td>Niel Tambaoan</td>
-        <td class="r"><button class="btn-g" data-rm="Niel Tambaoan">Remove</button></td>
-      </tr><tr>
-        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">13</td>
-        <td>Marc Daniel Caracas</td>
-        <td class="r"><button class="btn-g" data-rm="Marc Daniel Caracas">Remove</button></td>
-      </tr><tr>
-        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">14</td>
-        <td>Samantha Niedez</td>
-        <td class="r"><button class="btn-g" data-rm="Samantha Niedez">Remove</button></td>
-      </tr><tr>
-        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">15</td>
-        <td>Jhon Mark Mejia</td>
-        <td class="r"><button class="btn-g" data-rm="Jhon Mark Mejia">Remove</button></td>
-      </tr><tr>
-        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">16</td>
-        <td>Dominic Noe</td>
-        <td class="r"><button class="btn-g" data-rm="Dominic Noe">Remove</button></td>
-      </tr><tr>
-        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">17</td>
-        <td>Christian David Jasmin</td>
-        <td class="r"><button class="btn-g" data-rm="Christian David Jasmin">Remove</button></td>
-      </tr><tr>
-        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">18</td>
-        <td>Jean Collado</td>
-        <td class="r"><button class="btn-g" data-rm="Jean Collado">Remove</button></td>
-      </tr><tr>
-        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">19</td>
-        <td>Danielle Marie</td>
-        <td class="r"><button class="btn-g" data-rm="Danielle Marie">Remove</button></td>
-      </tr><tr>
-        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">20</td>
-        <td>Mary Cendana</td>
-        <td class="r"><button class="btn-g" data-rm="Mary Cendana">Remove</button></td>
-      </tr>
-    </tbody></table></div>
-  <div id="v-edit" style="display: none;"><p class="slabel">Select contractor to edit</p>
-    <div style="margin-bottom:26px">
-      <label class="flabel" style="display:block;margin-bottom:8px">Contractor</label>
-      <select class="big-sel" id="esel">
-        <option value="Rubelyn Aquino" selected="">Rubelyn Aquino</option><option value="Cassy Soriano">Cassy Soriano</option><option value="Franzh Bataan">Franzh Bataan</option><option value="Mikkie Gueco">Mikkie Gueco</option><option value="Randell Ty">Randell Ty</option><option value="Lorenzo Lioanag">Lorenzo Lioanag</option><option value="Jessica Zarate">Jessica Zarate</option><option value="Aira Aguado">Aira Aguado</option><option value="Marc Ignacio">Marc Ignacio</option><option value="Jan-Ray Hilomen">Jan-Ray Hilomen</option><option value="Melody Guarin">Melody Guarin</option><option value="Niel Tambaoan">Niel Tambaoan</option><option value="Marc Daniel Caracas">Marc Daniel Caracas</option><option value="Samantha Niedez">Samantha Niedez</option><option value="Jhon Mark Mejia">Jhon Mark Mejia</option><option value="Dominic Noe">Dominic Noe</option><option value="Christian David Jasmin">Christian David Jasmin</option><option value="Jean Collado">Jean Collado</option><option value="Danielle Marie">Danielle Marie</option><option value="Mary Cendana">Mary Cendana</option>
-      </select>
-    </div>
-    <p class="slabel">Editing schedule for Rubelyn Aquino</p>
-    <div class="cal-head">
-    <div class="cal-who">Rubelyn Aquino<small>Admin — all days editable</small></div>
-    <div class="mnav">
-      <button class="mnav-btn" id="cp">‹</button>
-      <span class="mnav-lbl">July 2026</span>
-      <button class="mnav-btn" id="cn">›</button>
-    </div>
-  </div><div class="dow-row"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
-  <div class="day-grid"><button class="day" disabled=""></button><button class="day" disabled=""></button><button class="day" disabled=""></button><button class="day today" data-d="1"><span class="dn">1</span></button><button class="day" data-d="2"><span class="dn">2</span></button><button class="day" data-d="3"><span class="dn">3</span></button><button class="day wknd" data-d="4"><span class="dn">4</span></button><button class="day wknd" data-d="5"><span class="dn">5</span></button><button class="day" data-d="6"><span class="dn">6</span></button><button class="day" data-d="7"><span class="dn">7</span></button><button class="day" data-d="8"><span class="dn">8</span></button><button class="day" data-d="9"><span class="dn">9</span></button><button class="day" data-d="10"><span class="dn">10</span></button><button class="day wknd" data-d="11"><span class="dn">11</span></button><button class="day wknd" data-d="12"><span class="dn">12</span></button><button class="day" data-d="13"><span class="dn">13</span></button><button class="day" data-d="14"><span class="dn">14</span></button><button class="day" data-d="15"><span class="dn">15</span></button><button class="day" data-d="16"><span class="dn">16</span></button><button class="day" data-d="17"><span class="dn">17</span></button><button class="day wknd" data-d="18"><span class="dn">18</span></button><button class="day wknd" data-d="19"><span class="dn">19</span></button><button class="day" data-d="20"><span class="dn">20</span></button><button class="day" data-d="21"><span class="dn">21</span></button><button class="day" data-d="22"><span class="dn">22</span></button><button class="day" data-d="23"><span class="dn">23</span></button><button class="day" data-d="24"><span class="dn">24</span></button><button class="day wknd" data-d="25"><span class="dn">25</span></button><button class="day wknd" data-d="26"><span class="dn">26</span></button><button class="day" data-d="27"><span class="dn">27</span></button><button class="day" data-d="28"><span class="dn">28</span></button><button class="day" data-d="29"><span class="dn">29</span></button><button class="day" data-d="30"><span class="dn">30</span></button><button class="day" data-d="31"><span class="dn">31</span></button></div>
-  <div class="legend"><span class="legend-i"><span class="sw" style="background:var(--office-bg);border-color:var(--office-bd)"></span>Office</span><span class="legend-i"><span class="sw" style="background:var(--wfh-bg);border-color:var(--wfh-bd)"></span>WFH</span><span class="legend-i"><span class="sw" style="background:var(--absent-bg);border-color:var(--absent-bd)"></span>Absent</span><span class="legend-i"><span class="sw" style="background:var(--undecided-bg);border-color:var(--undecided-bd)"></span>Undecided</span></div><p style="margin-top:14px;font-size:11.5px;color:var(--ink-3);font-family:var(--serif);font-style:italic">Click any day to add, edit, or clear an entry.</p></div>
-  <div id="v-dash" style="display: none;">
-    <div class="dash-bar">
-      <div class="mnav">
-        <button class="mnav-btn" id="dp">‹</button>
-        <span class="mnav-lbl">July 2026</span>
-        <button class="mnav-btn" id="dn">›</button>
-      </div>
-      <div style="display:flex;gap:8px">
-        <button class="btn" id="dref">↻ Refresh</button>
-        <button class="btn btn-p" id="dpdf">Download PDF</button>
-      </div>
-    </div>
-    <div id="cs-sheet" class="sheet">
-      <div class="sheet-head">
-        <div>
-          <div class="sheet-title">Contractor Attendance Register — July 2026</div>
-          <div class="sheet-meta">Office, work-from-home, absence and undecided status by date</div>
-        </div>
-        <div class="sheet-leg"><span class="sl"><span class="sw" style="background:var(--office-bg);border-color:var(--office-bd)"></span>Office</span><span class="sl"><span class="sw" style="background:var(--wfh-bg);border-color:var(--wfh-bd)"></span>WFH</span><span class="sl"><span class="sw" style="background:var(--absent-bg);border-color:var(--absent-bd)"></span>Absent</span><span class="sl"><span class="sw" style="background:var(--undecided-bg);border-color:var(--undecided-bd)"></span>Undecided</span></div>
-      </div>
-      <div style="overflow-x:auto">
-        <table class="dt">
-          <thead><tr>
-            <th class="tn">Contractor</th>
-            <th class="">1</th><th class="">2</th><th class="">3</th><th class="tw">4</th><th class="tw">5</th><th class="">6</th><th class="">7</th><th class="">8</th><th class="">9</th><th class="">10</th><th class="tw">11</th><th class="tw">12</th><th class="">13</th><th class="">14</th><th class="">15</th><th class="">16</th><th class="">17</th><th class="tw">18</th><th class="tw">19</th><th class="">20</th><th class="">21</th><th class="">22</th><th class="">23</th><th class="">24</th><th class="tw">25</th><th class="tw">26</th><th class="">27</th><th class="">28</th><th class="">29</th><th class="">30</th><th class="">31</th>
-            <th>O</th><th>W</th><th>A</th><th>U</th>
-          </tr></thead>
-          <tbody><tr><td class="tn">Rubelyn Aquino</td>
-              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
-              <td style="color:var(--office-fg)">0</td>
-              <td style="color:var(--wfh-fg)">0</td>
-              <td style="color:var(--absent-fg)">0</td>
-              <td style="color:var(--undecided-fg)">0</td>
-            </tr><tr><td class="tn">Cassy Soriano</td>
-              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
-              <td style="color:var(--office-fg)">0</td>
-              <td style="color:var(--wfh-fg)">0</td>
-              <td style="color:var(--absent-fg)">0</td>
-              <td style="color:var(--undecided-fg)">0</td>
-            </tr><tr><td class="tn">Franzh Bataan</td>
-              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
-              <td style="color:var(--office-fg)">0</td>
-              <td style="color:var(--wfh-fg)">0</td>
-              <td style="color:var(--absent-fg)">0</td>
-              <td style="color:var(--undecided-fg)">0</td>
-            </tr><tr><td class="tn">Mikkie Gueco</td>
-              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
-              <td style="color:var(--office-fg)">0</td>
-              <td style="color:var(--wfh-fg)">0</td>
-              <td style="color:var(--absent-fg)">0</td>
-              <td style="color:var(--undecided-fg)">0</td>
-            </tr><tr><td class="tn">Randell Ty</td>
-              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
-              <td style="color:var(--office-fg)">0</td>
-              <td style="color:var(--wfh-fg)">0</td>
-              <td style="color:var(--absent-fg)">0</td>
-              <td style="color:var(--undecided-fg)">0</td>
-            </tr><tr><td class="tn">Lorenzo Lioanag</td>
-              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
-              <td style="color:var(--office-fg)">0</td>
-              <td style="color:var(--wfh-fg)">0</td>
-              <td style="color:var(--absent-fg)">0</td>
-              <td style="color:var(--undecided-fg)">0</td>
-            </tr><tr><td class="tn">Jessica Zarate</td>
-              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
-              <td style="color:var(--office-fg)">0</td>
-              <td style="color:var(--wfh-fg)">0</td>
-              <td style="color:var(--absent-fg)">0</td>
-              <td style="color:var(--undecided-fg)">0</td>
-            </tr><tr><td class="tn">Aira Aguado</td>
-              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
-              <td style="color:var(--office-fg)">0</td>
-              <td style="color:var(--wfh-fg)">0</td>
-              <td style="color:var(--absent-fg)">0</td>
-              <td style="color:var(--undecided-fg)">0</td>
-            </tr><tr><td class="tn">Marc Ignacio</td>
-              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
-              <td style="color:var(--office-fg)">0</td>
-              <td style="color:var(--wfh-fg)">0</td>
-              <td style="color:var(--absent-fg)">0</td>
-              <td style="color:var(--undecided-fg)">0</td>
-            </tr><tr><td class="tn">Jan-Ray Hilomen</td>
-              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
-              <td style="color:var(--office-fg)">0</td>
-              <td style="color:var(--wfh-fg)">0</td>
-              <td style="color:var(--absent-fg)">0</td>
-              <td style="color:var(--undecided-fg)">0</td>
-            </tr><tr><td class="tn">Melody Guarin</td>
-              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
-              <td style="color:var(--office-fg)">0</td>
-              <td style="color:var(--wfh-fg)">0</td>
-              <td style="color:var(--absent-fg)">0</td>
-              <td style="color:var(--undecided-fg)">0</td>
-            </tr><tr><td class="tn">Niel Tambaoan</td>
-              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
-              <td style="color:var(--office-fg)">0</td>
-              <td style="color:var(--wfh-fg)">0</td>
-              <td style="color:var(--absent-fg)">0</td>
-              <td style="color:var(--undecided-fg)">0</td>
-            </tr><tr><td class="tn">Marc Daniel Caracas</td>
-              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
-              <td style="color:var(--office-fg)">0</td>
-              <td style="color:var(--wfh-fg)">0</td>
-              <td style="color:var(--absent-fg)">0</td>
-              <td style="color:var(--undecided-fg)">0</td>
-            </tr><tr><td class="tn">Samantha Niedez</td>
-              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
-              <td style="color:var(--office-fg)">0</td>
-              <td style="color:var(--wfh-fg)">0</td>
-              <td style="color:var(--absent-fg)">0</td>
-              <td style="color:var(--undecided-fg)">0</td>
-            </tr><tr><td class="tn">Jhon Mark Mejia</td>
-              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
-              <td style="color:var(--office-fg)">0</td>
-              <td style="color:var(--wfh-fg)">0</td>
-              <td style="color:var(--absent-fg)">0</td>
-              <td style="color:var(--undecided-fg)">0</td>
-            </tr><tr><td class="tn">Dominic Noe</td>
-              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
-              <td style="color:var(--office-fg)">0</td>
-              <td style="color:var(--wfh-fg)">0</td>
-              <td style="color:var(--absent-fg)">0</td>
-              <td style="color:var(--undecided-fg)">0</td>
-            </tr><tr><td class="tn">Christian David Jasmin</td>
-              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
-              <td style="color:var(--office-fg)">0</td>
-              <td style="color:var(--wfh-fg)">0</td>
-              <td style="color:var(--absent-fg)">0</td>
-              <td style="color:var(--undecided-fg)">0</td>
-            </tr><tr><td class="tn">Jean Collado</td>
-              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
-              <td style="color:var(--office-fg)">0</td>
-              <td style="color:var(--wfh-fg)">0</td>
-              <td style="color:var(--absent-fg)">0</td>
-              <td style="color:var(--undecided-fg)">0</td>
-            </tr><tr><td class="tn">Danielle Marie</td>
-              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
-              <td style="color:var(--office-fg)">0</td>
-              <td style="color:var(--wfh-fg)">0</td>
-              <td style="color:var(--absent-fg)">0</td>
-              <td style="color:var(--undecided-fg)">0</td>
-            </tr><tr><td class="tn">Mary Cendana</td>
-              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
-              <td style="color:var(--office-fg)">0</td>
-              <td style="color:var(--wfh-fg)">0</td>
-              <td style="color:var(--absent-fg)">0</td>
-              <td style="color:var(--undecided-fg)">0</td>
-            </tr></tbody>
-        </table>
-      </div>
-      
-    </div>
-    <p class="foot" style="display:block">This sheet exports as a single-page landscape PDF — all contractors, day grid, monthly totals, and reasons log.</p></div>
+  <div id="v-gate"   style="display:none"></div>
+  <div id="v-setup"  style="display:none"></div>
+  <div id="v-con"    style="display:none"></div>
+  <div id="v-roster" style="display:none"></div>
+  <div id="v-edit"   style="display:none"></div>
+  <div id="v-dash"   style="display:none"></div>
   <div id="v-modal"></div>
-  <div class="foot" id="page-foot" style="display: none;">Entries are recorded automatically upon save. Contact your administrator for roster changes.</div>
+  <div class="foot" id="page-foot">Entries are recorded automatically upon save. Contact your administrator for roster changes.</div>
 </div>
 
 <script>
@@ -522,7 +216,7 @@ const ADMIN_CODE = "0712";
    Leave blank ("") until you set up Firebase.
    Once you have a URL, paste it here and re-upload.
 ═══════════════════════════════════════════════════════ */
-let FIREBASE_URL = "https://ph-monthly-schedule-default-rtdb.firebaseio.com"; // e.g. "https://my-app-default-rtdb.firebaseio.com"
+let FIREBASE_URL = ""; // e.g. "https://my-app-default-rtdb.firebaseio.com"
 
 /* ═══════════════════════════════════════════════════════
    DO NOT EDIT BELOW THIS LINE
@@ -599,16 +293,18 @@ async function dbRead(){
 async function pull(){
   if(!hasDB()){S.roster=[];S.entries={};return true}
   try{
+    syncing("Loading…");
     const r=await fetch(FIREBASE_URL+"/ar.json");
     if(!r.ok) throw new Error("HTTP "+r.status);
     const d=await r.json()||{};
-    // Roster stored at /ar/roster
     S.roster=Array.isArray(d.roster)?d.roster:[];
-    // Entries stored per-contractor at /ar/entries/{name}/{datekey}
+    // Flatten entries: /ar/entries/{safeName}/{datekey} → S.entries["name|date"]
     S.entries={};
     if(d.entries&&typeof d.entries==="object"){
-      Object.keys(d.entries).forEach(name=>{
-        const days=d.entries[name];
+      // Map safe names back to roster names
+      S.roster.forEach(name=>{
+        const safeName=name.replace(/[.#$\[\]\/]/g,"_");
+        const days=d.entries[safeName];
         if(days&&typeof days==="object"){
           Object.keys(days).forEach(dk=>{
             S.entries[name+"|"+dk]=days[dk];
@@ -640,26 +336,35 @@ async function pushRoster(){
 }
 
 async function pushEntries(name){
-  // Each contractor writes ONLY their own entries — never touches anyone else's
   if(!hasDB()) return;
   try{
     syncing("Saving…");
-    // Collect only this contractor's entries
-    const myEntries={};
+    const safeName=encodeURIComponent(name.replace(/[.#$\[\]\/]/g,"_"));
+    const path=FIREBASE_URL+"/ar/entries/"+safeName+".json";
+
+    // Step 1: fetch what's already in Firebase for this contractor only
+    const getR=await fetch(path);
+    const existing=(getR.ok)?await getR.json():null;
+    const base=(existing&&typeof existing==="object")?existing:{};
+
+    // Step 2: merge with whatever new entries are in memory for this person
     Object.keys(S.entries).forEach(k=>{
       const [n,dk]=k.split("|");
-      if(n===name){
-        if(!myEntries[n]) myEntries[n]={};
-        myEntries[n][dk]=S.entries[k];
-      }
+      if(n===name) base[dk]=S.entries[k];
     });
-    const safeName=name.replace(/[.#$\[\]\/]/g,"_");
-    const r=await fetch(FIREBASE_URL+"/ar/entries/"+encodeURIComponent(safeName)+".json",{
+
+    // Also remove any keys deleted from S.entries
+    Object.keys(base).forEach(dk=>{
+      if(!S.entries[name+"|"+dk]) delete base[dk];
+    });
+
+    // Step 3: write back only this contractor's data
+    const putR=await fetch(path,{
       method:"PUT",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify(myEntries[name]||{})
+      body:JSON.stringify(base)
     });
-    if(!r.ok) throw new Error("HTTP "+r.status);
+    if(!putR.ok) throw new Error("HTTP "+putR.status);
     syncOk("Saved ✓");
   }catch(e){syncErr("Could not save — "+e.message)}
 }
@@ -695,8 +400,7 @@ async function init(){
     return;
   }
   syncing("Loading…");
-  const ok=await pull();
-  if(ok) renderCon();
+  await renderCon();
 }
 
 /* ── routing ── */
@@ -715,7 +419,7 @@ async function renderAll(){
     $sub.textContent="Monthly schedule submission — contractor entry";
     $lhr.innerHTML=``;
   }
-  if(!admin){showOnly("con");renderCon();return}
+  if(!admin){showOnly("con");await renderCon();return}
   if(S.tab==="setup"){showOnly("setup");renderSetup();return}
   // Pull fresh data before rendering any data tab
   await pull();
@@ -852,7 +556,9 @@ function bindSetupButtons(url){
 }
 
 /* ── contractor view ── */
-function renderCon(){
+async function renderCon(){
+  // Always pull fresh data so entries show correctly on any device/browser
+  await pull();
   const locked=ssGet("ar_name");
   if(locked&&S.roster.includes(locked)) S.name=locked;
   const isLocked=!!(locked&&S.roster.includes(locked));
@@ -1183,6 +889,5 @@ async function exportPDF(){
 
 init();
 </script>
-
-
-</body></html>
+</body>
+</html>
