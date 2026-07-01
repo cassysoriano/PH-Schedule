@@ -1,0 +1,1188 @@
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Attendance Register</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,wght@0,400;0,500;0,600;0,700;1,400&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#1A1E25;--ink-2:#4A5260;--ink-3:#8A919E;
+  --rule:#D0D4DB;--rule-soft:#E8EAED;
+  --paper:#FFF;--parchment:#F6F5F1;
+  --accent:#1E3048;--accent-2:#2C4A6E;--accent-soft:#EBF0F7;
+  --gold:#896B38;
+  --serif:"Source Serif 4",Georgia,serif;
+  --sans:"Inter",system-ui,sans-serif;
+  --office-fg:#1E3048;--office-bg:#EBF0F7;--office-bd:#A8BEDB;
+  --wfh-fg:#1D4D3A;--wfh-bg:#E6F2EC;--wfh-bd:#9DC4B0;
+  --absent-fg:#6E2B26;--absent-bg:#F5ECEA;--absent-bd:#CFA9A5;
+  --undecided-fg:#6E530F;--undecided-bg:#F7F0DF;--undecided-bd:#D4BA80;
+}
+body{font-family:var(--sans);color:var(--ink);background:var(--parchment);min-height:100vh}
+.page{max-width:900px;margin:0 auto;padding:32px 24px 56px}
+
+/* Letterhead */
+.lh{display:flex;align-items:center;gap:16px;padding-bottom:18px;border-bottom:2px solid var(--ink);flex-wrap:wrap}
+.lh-badge{width:44px;height:44px;border:1.5px solid var(--ink);border-radius:2px;display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-weight:700;font-size:14px;letter-spacing:.06em;flex-shrink:0}
+.lh-text{flex:1;min-width:160px}
+.lh-text h1{font-family:var(--serif);font-size:22px;font-weight:700;letter-spacing:.01em}
+.lh-text .sub{font-size:11.5px;color:var(--ink-2);text-transform:uppercase;letter-spacing:.07em;margin-top:3px}
+.lh-right{display:flex;align-items:center;gap:12px}
+.tabs{display:flex;border:1px solid var(--ink)}
+.tab{background:var(--paper);border:none;border-right:1px solid var(--ink);padding:9px 16px;font-family:var(--sans);font-size:11px;font-weight:700;color:var(--ink-2);text-transform:uppercase;letter-spacing:.06em;cursor:pointer}
+.tab:last-child{border-right:none}
+.tab.on{background:var(--accent);color:#fff}
+.notice{display:flex;justify-content:space-between;align-items:center;padding:11px 0 16px;border-bottom:1px solid var(--rule-soft);margin-bottom:24px;font-size:11.5px;color:var(--ink-2);font-family:var(--serif);font-style:italic;gap:12px;flex-wrap:wrap}
+.adm-link{border:none;background:none;font-family:var(--sans);font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3);cursor:pointer;opacity:.6}
+.adm-link:hover{opacity:1;color:var(--ink-2)}
+
+/* Sync bar */
+.sync-bar{display:flex;align-items:center;gap:8px;padding:9px 13px;margin-bottom:18px;font-size:12px;font-weight:600;border:1px solid var(--office-bd);background:var(--accent-soft);color:var(--ink-2)}
+.sync-bar.err{background:#FEF2F2;border-color:var(--absent-bd);color:var(--absent-fg)}
+.sdot{width:7px;height:7px;border-radius:50%;background:var(--wfh-fg);flex-shrink:0}
+.sdot.spin{background:var(--gold);animation:pulse .9s infinite}
+.sdot.err{background:var(--absent-fg)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.2}}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 18px;border-radius:2px;border:1px solid var(--rule);background:var(--paper);font-family:var(--sans);font-size:11.5px;font-weight:700;color:var(--ink);text-transform:uppercase;letter-spacing:.05em;cursor:pointer}
+.btn:hover{border-color:var(--ink-2);background:var(--accent-soft)}
+.btn-p{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-p:hover{background:var(--accent-2)}
+.btn-g{border:none;background:none;height:auto;padding:0;color:var(--ink-3);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;cursor:pointer;font-family:var(--sans)}
+.btn-g:hover{color:var(--absent-fg)}
+.btn:disabled{opacity:.45;cursor:default}
+
+/* Inputs */
+input[type=text],input[type=password],textarea,select{font-family:var(--sans);color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:2px}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+::placeholder{color:var(--ink-3);font-style:italic}
+.big-sel{width:100%;max-width:380px;height:42px;padding:0 14px;font-size:14px;font-family:var(--serif);font-weight:500}
+
+/* Section label */
+.slabel{font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink-3);font-weight:700;margin:24px 0 12px;padding-bottom:7px;border-bottom:1px solid var(--rule-soft)}
+
+/* Roster */
+.roster-bar{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;align-items:center}
+.roster-bar input{height:38px;padding:0 13px;font-size:13px;width:240px}
+table.rt{border-collapse:collapse;width:100%;max-width:560px}
+table.rt th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3);font-weight:700;padding:8px 10px;border-bottom:1.5px solid var(--ink)}
+table.rt td{padding:11px 10px;border-bottom:1px solid var(--rule-soft);font-family:var(--serif);font-size:13.5px;color:var(--ink)}
+table.rt td.r{text-align:right;font-family:var(--sans)}
+
+/* Calendar */
+.cal-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--rule-soft);flex-wrap:wrap;gap:10px}
+.cal-who{font-family:var(--serif);font-size:17px;font-weight:700;color:var(--ink)}
+.cal-who small{display:block;font-family:var(--sans);font-size:10.5px;font-weight:600;color:var(--ink-3);text-transform:uppercase;letter-spacing:.06em;margin-top:3px}
+.mnav{display:flex;align-items:center;gap:3px}
+.mnav-btn{width:30px;height:30px;border:1px solid var(--rule);background:var(--paper);border-radius:2px;font-size:16px;color:var(--ink-2);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.mnav-btn:hover{background:var(--accent-soft);border-color:var(--accent)}
+.mnav-lbl{font-family:var(--serif);font-size:14px;font-weight:600;min-width:148px;text-align:center;color:var(--ink)}
+.dow-row{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule)}
+.dow-row span{background:var(--accent-soft);text-align:center;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-2);padding:7px 0}
+.day-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-top:none}
+.day{min-height:62px;aspect-ratio:1;background:var(--paper);border:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px;cursor:pointer}
+.day:hover:not(:disabled){background:var(--accent-soft)}
+.day:disabled{background:var(--parchment);cursor:default}
+.day .dn{font-family:var(--serif);font-size:14px;font-weight:600;color:var(--ink)}
+.day .ds{font-size:8.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+.day.wknd:not(.hs){background:#F0EFEB}
+.day.today .dn::after{content:"";display:block;width:4px;height:4px;border-radius:50%;background:var(--gold);margin:3px auto 0}
+.day.s-office{background:var(--office-bg)}.day.s-office .dn,.day.s-office .ds{color:var(--office-fg)}
+.day.s-wfh{background:var(--wfh-bg)}.day.s-wfh .dn,.day.s-wfh .ds{color:var(--wfh-fg)}
+.day.s-absent{background:var(--absent-bg)}.day.s-absent .dn,.day.s-absent .ds{color:var(--absent-fg)}
+.day.s-undecided{background:var(--undecided-bg)}.day.s-undecided .dn,.day.s-undecided .ds{color:var(--undecided-fg)}
+.day.locked{cursor:default}
+.day.multi-sel{background:var(--office-bg);outline:2px solid var(--office-fg);outline-offset:-2px}
+.day.locked:hover{background:inherit!important}
+.day.locked.s-office:hover{background:var(--office-bg)!important}
+.day.locked.s-wfh:hover{background:var(--wfh-bg)!important}
+.day.locked.s-absent:hover{background:var(--absent-bg)!important}
+.day.locked.s-undecided:hover{background:var(--undecided-bg)!important}
+.legend{display:flex;gap:20px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--rule-soft)}
+.legend-i{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--ink-2)}
+.sw{width:11px;height:11px;border:1px solid;border-radius:1px;display:inline-block}
+.name-locked{display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--rule);background:var(--paper);max-width:380px;font-family:var(--serif);font-size:14px;font-weight:500}
+.name-locked-badge{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3);border:1px solid var(--rule-soft);padding:3px 7px;white-space:nowrap}
+
+/* Entry panel */
+.epanel{margin-top:22px;background:var(--paper);border:1px solid var(--rule);padding:22px 24px}
+.etitle{font-family:var(--serif);font-size:15px;font-weight:700;padding-bottom:12px;border-bottom:1px solid var(--rule-soft);margin-bottom:16px}
+.pills{display:flex;border:1px solid var(--rule);width:fit-content;margin-bottom:16px;flex-wrap:wrap}
+.pill{border:none;border-right:1px solid var(--rule);background:var(--paper);padding:10px 18px;font-family:var(--sans);font-size:12px;font-weight:700;color:var(--ink-2);text-transform:uppercase;letter-spacing:.04em;cursor:pointer}
+.pill:last-child{border-right:none}
+.pill.on-office{background:var(--office-bg);color:var(--office-fg)}
+.pill.on-wfh{background:var(--wfh-bg);color:var(--wfh-fg)}
+.pill.on-absent{background:var(--absent-bg);color:var(--absent-fg)}
+.pill.on-undecided{background:var(--undecided-bg);color:var(--undecided-fg)}
+.flabel{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;font-weight:700;color:var(--ink-2);display:block;margin-bottom:6px}
+.rbox{width:100%;border:1px solid var(--rule);border-radius:2px;padding:10px 12px;font-size:13.5px;font-family:var(--serif);resize:vertical;color:var(--ink)}
+.rbox:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.pactions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px;flex-wrap:wrap;align-items:center}
+
+/* Gate */
+.gate{max-width:340px;margin:40px auto;text-align:center}
+.gate p{font-size:13.5px;color:var(--ink-2);font-family:var(--serif);margin-bottom:18px;line-height:1.6}
+.gate input{width:100%;height:42px;padding:0 16px;font-size:16px;letter-spacing:.25em;text-align:center;margin-bottom:10px}
+.gate-err{font-size:12px;color:var(--absent-fg);margin-bottom:10px;min-height:16px;font-weight:600}
+
+/* Setup */
+.setup-wrap{max-width:600px;margin:28px 0}
+.setup-wrap h2{font-family:var(--serif);font-size:20px;font-weight:700;margin-bottom:8px}
+.setup-wrap .intro{font-size:13.5px;color:var(--ink-2);font-family:var(--serif);line-height:1.7;margin-bottom:26px}
+.sbox{border:1px solid var(--rule);background:var(--paper);padding:22px 24px;margin-bottom:14px}
+.sbox h3{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--rule-soft)}
+.sbox p{font-size:13px;color:var(--ink-2);line-height:1.75;margin-bottom:12px}
+.sbox ol{font-size:13px;color:var(--ink-2);line-height:1.9;padding-left:18px;margin-bottom:0}
+.sbox ol li{margin-bottom:2px}
+.sfield{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center}
+.sfield input{height:38px;padding:0 13px;font-size:13px;flex:1;min-width:220px}
+.serr{font-size:12px;color:var(--absent-fg);font-weight:600;margin-top:8px;min-height:16px}
+.screds{display:none;margin-top:18px;background:#EAF2EE;border:1px solid var(--wfh-bd);padding:18px 20px}
+.screds-title{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--wfh-fg);margin-bottom:14px}
+.scred-row{margin-bottom:10px}
+.scred-row span{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-2);display:block;margin-bottom:4px}
+.scred-val{font-family:monospace;font-size:12.5px;background:var(--paper);border:1px solid var(--rule);padding:8px 12px;display:block;word-break:break-all;color:var(--ink);user-select:all;cursor:text}
+.scred-note{font-size:11.5px;color:var(--ink-3);font-family:var(--serif);font-style:italic;margin-top:12px;line-height:1.6}
+
+/* Dashboard */
+.dash-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px}
+.sheet{background:#fff;border:1px solid var(--rule);padding:26px 28px}
+.sheet-head{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:16px;border-bottom:2px solid var(--ink);margin-bottom:18px;flex-wrap:wrap;gap:10px}
+.sheet-title{font-family:var(--serif);font-size:17px;font-weight:700;color:var(--ink)}
+.sheet-meta{font-size:11px;color:var(--ink-3);font-style:italic;margin-top:3px;font-family:var(--serif)}
+.sheet-leg{display:flex;gap:14px;flex-wrap:wrap;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-2)}
+.sheet-leg .sl{display:flex;align-items:center;gap:5px}
+table.dt{border-collapse:collapse;width:100%;font-size:10px}
+table.dt th{font-weight:700;text-align:center;padding:5px 3px;border-bottom:2px solid var(--ink);color:var(--ink-2);font-size:9px;text-transform:uppercase}
+table.dt th.tn{text-align:left;padding-left:6px;position:sticky;left:0;background:#fff;min-width:110px}
+table.dt th.tw{color:var(--ink-3)}
+table.dt td{text-align:center;padding:4px 2px;border-bottom:1px solid var(--rule-soft);color:var(--ink-3);font-weight:700}
+table.dt td.tn{text-align:left;font-weight:600;color:var(--ink);padding-left:6px;white-space:nowrap;position:sticky;left:0;background:#fff;font-family:var(--serif);font-size:11.5px}
+table.dt td.tw:not([style]){background:#F0EFEB}
+.reasons-block{margin-top:18px;padding-top:14px;border-top:1px solid var(--rule)}
+.reasons-title{font-size:10px;text-transform:uppercase;letter-spacing:.09em;font-weight:700;color:var(--ink-2);margin-bottom:10px}
+.reasons-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 20px}
+.rline{font-size:9.5px;line-height:1.7;color:var(--ink-2);font-family:var(--serif)}
+.rline .rd{font-weight:700;color:var(--ink);font-family:var(--sans)}
+.rline .rs{font-weight:700}
+
+.empty{font-family:var(--serif);font-style:italic;font-size:14px;color:var(--ink-3);padding:36px 0;text-align:center;border:1px dashed var(--rule);margin-top:16px}
+.foot{margin-top:28px;padding-top:16px;border-top:1px solid var(--rule-soft);font-size:11px;color:var(--ink-3);font-family:var(--serif);font-style:italic}
+@media(max-width:560px){.page{padding:20px 14px 36px}.lh-text h1{font-size:18px}.big-sel,.sfield input{max-width:100%;width:100%}.roster-bar input{width:100%}table.dt{font-size:8.5px}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="lh">
+    <div class="lh-badge">AR</div>
+    <div class="lh-text">
+      <h1>Attendance Register</h1>
+      <div class="sub" id="lh-sub">Administrator overview — private session</div>
+    </div>
+    <div class="lh-right" id="lh-right"><div class="tabs"><button class="tab on" data-t="setup">Setup</button><button class="tab" data-t="roster">Roster</button><button class="tab" data-t="edit">Edit Entries</button><button class="tab" data-t="dash">Dashboard</button></div></div>
+  </div>
+  <div id="notice-bar" style="display: flex;" class="notice">
+    <span>Administrator session — do not share this view.</span>
+    <button class="btn-g" id="btn-exit">Exit admin</button>
+  </div>
+  <div id="sync-bar" class="sync-bar" style="display: none;">
+    <span class="sdot" id="sdot"></span>
+    <span id="smsg">Loaded</span>
+  </div>
+  <div id="v-gate" style="display: none;">
+    <div class="gate">
+      <p>Enter the administrator passcode to access roster management and the dashboard.</p>
+      <input type="password" id="gin" placeholder="Passcode" inputmode="numeric" autocomplete="off">
+      <div class="gate-err" id="gerr"></div>
+      <button class="btn btn-p" id="ggo" style="width:100%;justify-content:center">Enter</button>
+      <div style="margin-top:16px"><button class="btn-g" id="gback">← Back to entry</button></div>
+    </div></div>
+  <div id="v-setup" style="">
+    <div class="setup-wrap">
+      <h2>Database Setup</h2>
+      <p class="intro">Connect a free Firebase database so all contractors can access this register from any device — no account needed on their end. This takes about 3 minutes and is done only once.</p>
+
+      <div class="sbox">
+        <h3>Step 1 — Create a free Firebase project</h3>
+        <ol>
+          <li>Go to <a href="https://console.firebase.google.com" target="_blank" style="color:var(--accent-2);font-weight:600">console.firebase.google.com</a> and sign in with any Google account</li>
+          <li>Click <strong>Add project</strong>, give it any name, click through and hit <strong>Create project</strong></li>
+          <li>Once inside, click <strong>Build</strong> in the left sidebar → <strong>Realtime Database</strong></li>
+          <li>Click <strong>Create Database</strong>, choose any location, select <strong>Start in test mode</strong>, click <strong>Enable</strong></li>
+          <li>You will see a URL at the top of the database page that looks like:<br>
+            <code style="background:var(--accent-soft);padding:3px 8px;border-radius:2px;font-size:12px;display:inline-block;margin-top:6px">https://your-project-default-rtdb.firebaseio.com</code>
+          </li>
+          <li>Copy that URL</li>
+        </ol>
+      </div>
+
+      <div class="sbox">
+        <h3>Step 2 — Paste your database URL and download the ready-to-upload file</h3>
+        <p>Paste the URL you copied from Firebase and click Connect. Once connected, download the updated file and upload it to Netlify.</p>
+        <div class="sfield">
+          <input type="text" id="s-url" placeholder="https://your-project-default-rtdb.firebaseio.com" autocomplete="off" value="https://ph-monthly-schedule-default-rtdb.firebaseio.com">
+          <button class="btn btn-p" id="s-connect">Connect</button>
+        </div>
+        <div class="serr" id="s-err"></div>
+        <div class="screds" id="s-success" style="display:block">
+          <div class="screds-title">✓ Connected successfully</div>
+          <div class="scred-row">
+            <span>Your Firebase URL</span>
+            <code class="scred-val" id="s-url-display">https://ph-monthly-schedule-default-rtdb.firebaseio.com</code>
+          </div>
+          <p class="scred-note">Your database is connected. Download the updated file below — it has your Firebase URL already built in — then upload it to Netlify to share with contractors.</p>
+          <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn btn-p" id="s-download">⬇ Download ready-to-upload file</button>
+            <button class="btn" id="s-continue">Continue to Roster →</button>
+          </div>
+          <p class="scred-note" style="margin-top:12px">Upload the downloaded file to <a href="https://netlify.com/drop" target="_blank" style="color:var(--accent-2);font-weight:600">netlify.com/drop</a> to get a shareable link. Anyone who opens that link goes straight to the contractor entry — no setup, no login.</p>
+        </div>
+      </div>
+    </div></div>
+  <div id="v-con" style="display: none;"><p class="slabel">Step 1 — Select your name</p>
+    <div style="margin-bottom:26px">
+      <label class="flabel" style="display:block;margin-bottom:8px">Your name</label><select class="big-sel" id="nsel">
+      <option value="" disabled="" selected="">Choose from the roster…</option>
+      <option value="Rubelyn Aquino">Rubelyn Aquino</option><option value="Cassy Soriano">Cassy Soriano</option><option value="Franzh Bataan">Franzh Bataan</option><option value="Mikkie Gueco">Mikkie Gueco</option><option value="Randell Ty">Randell Ty</option><option value="Lorenzo Lioanag">Lorenzo Lioanag</option><option value="Jessica Zarate">Jessica Zarate</option><option value="Aira Aguado">Aira Aguado</option><option value="Marc Ignacio">Marc Ignacio</option><option value="Jan-Ray Hilomen">Jan-Ray Hilomen</option><option value="Melody Guarin">Melody Guarin</option><option value="Niel Tambaoan">Niel Tambaoan</option><option value="Marc Daniel Caracas">Marc Daniel Caracas</option><option value="Samantha Niedez">Samantha Niedez</option><option value="Jhon Mark Mejia">Jhon Mark Mejia</option><option value="Dominic Noe">Dominic Noe</option><option value="Christian David Jasmin">Christian David Jasmin</option><option value="Jean Collado">Jean Collado</option><option value="Danielle Marie">Danielle Marie</option><option value="Mary Cendana">Mary Cendana</option>
+    </select></div></div>
+  <div id="v-roster" style="display: none;"><p class="slabel">Manage contractor roster</p>
+    <div class="roster-bar">
+      <input type="text" id="nn" placeholder="Contractor full name">
+      <button class="btn btn-p" id="addbtn">Add to roster</button>
+    </div><table class="rt"><thead><tr><th>#</th><th>Name</th><th class="r"></th></tr></thead><tbody>
+      <tr>
+        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">1</td>
+        <td>Rubelyn Aquino</td>
+        <td class="r"><button class="btn-g" data-rm="Rubelyn Aquino">Remove</button></td>
+      </tr><tr>
+        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">2</td>
+        <td>Cassy Soriano</td>
+        <td class="r"><button class="btn-g" data-rm="Cassy Soriano">Remove</button></td>
+      </tr><tr>
+        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">3</td>
+        <td>Franzh Bataan</td>
+        <td class="r"><button class="btn-g" data-rm="Franzh Bataan">Remove</button></td>
+      </tr><tr>
+        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">4</td>
+        <td>Mikkie Gueco</td>
+        <td class="r"><button class="btn-g" data-rm="Mikkie Gueco">Remove</button></td>
+      </tr><tr>
+        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">5</td>
+        <td>Randell Ty</td>
+        <td class="r"><button class="btn-g" data-rm="Randell Ty">Remove</button></td>
+      </tr><tr>
+        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">6</td>
+        <td>Lorenzo Lioanag</td>
+        <td class="r"><button class="btn-g" data-rm="Lorenzo Lioanag">Remove</button></td>
+      </tr><tr>
+        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">7</td>
+        <td>Jessica Zarate</td>
+        <td class="r"><button class="btn-g" data-rm="Jessica Zarate">Remove</button></td>
+      </tr><tr>
+        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">8</td>
+        <td>Aira Aguado</td>
+        <td class="r"><button class="btn-g" data-rm="Aira Aguado">Remove</button></td>
+      </tr><tr>
+        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">9</td>
+        <td>Marc Ignacio</td>
+        <td class="r"><button class="btn-g" data-rm="Marc Ignacio">Remove</button></td>
+      </tr><tr>
+        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">10</td>
+        <td>Jan-Ray Hilomen</td>
+        <td class="r"><button class="btn-g" data-rm="Jan-Ray Hilomen">Remove</button></td>
+      </tr><tr>
+        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">11</td>
+        <td>Melody Guarin</td>
+        <td class="r"><button class="btn-g" data-rm="Melody Guarin">Remove</button></td>
+      </tr><tr>
+        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">12</td>
+        <td>Niel Tambaoan</td>
+        <td class="r"><button class="btn-g" data-rm="Niel Tambaoan">Remove</button></td>
+      </tr><tr>
+        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">13</td>
+        <td>Marc Daniel Caracas</td>
+        <td class="r"><button class="btn-g" data-rm="Marc Daniel Caracas">Remove</button></td>
+      </tr><tr>
+        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">14</td>
+        <td>Samantha Niedez</td>
+        <td class="r"><button class="btn-g" data-rm="Samantha Niedez">Remove</button></td>
+      </tr><tr>
+        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">15</td>
+        <td>Jhon Mark Mejia</td>
+        <td class="r"><button class="btn-g" data-rm="Jhon Mark Mejia">Remove</button></td>
+      </tr><tr>
+        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">16</td>
+        <td>Dominic Noe</td>
+        <td class="r"><button class="btn-g" data-rm="Dominic Noe">Remove</button></td>
+      </tr><tr>
+        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">17</td>
+        <td>Christian David Jasmin</td>
+        <td class="r"><button class="btn-g" data-rm="Christian David Jasmin">Remove</button></td>
+      </tr><tr>
+        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">18</td>
+        <td>Jean Collado</td>
+        <td class="r"><button class="btn-g" data-rm="Jean Collado">Remove</button></td>
+      </tr><tr>
+        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">19</td>
+        <td>Danielle Marie</td>
+        <td class="r"><button class="btn-g" data-rm="Danielle Marie">Remove</button></td>
+      </tr><tr>
+        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">20</td>
+        <td>Mary Cendana</td>
+        <td class="r"><button class="btn-g" data-rm="Mary Cendana">Remove</button></td>
+      </tr>
+    </tbody></table></div>
+  <div id="v-edit" style="display: none;"><p class="slabel">Select contractor to edit</p>
+    <div style="margin-bottom:26px">
+      <label class="flabel" style="display:block;margin-bottom:8px">Contractor</label>
+      <select class="big-sel" id="esel">
+        <option value="Rubelyn Aquino" selected="">Rubelyn Aquino</option><option value="Cassy Soriano">Cassy Soriano</option><option value="Franzh Bataan">Franzh Bataan</option><option value="Mikkie Gueco">Mikkie Gueco</option><option value="Randell Ty">Randell Ty</option><option value="Lorenzo Lioanag">Lorenzo Lioanag</option><option value="Jessica Zarate">Jessica Zarate</option><option value="Aira Aguado">Aira Aguado</option><option value="Marc Ignacio">Marc Ignacio</option><option value="Jan-Ray Hilomen">Jan-Ray Hilomen</option><option value="Melody Guarin">Melody Guarin</option><option value="Niel Tambaoan">Niel Tambaoan</option><option value="Marc Daniel Caracas">Marc Daniel Caracas</option><option value="Samantha Niedez">Samantha Niedez</option><option value="Jhon Mark Mejia">Jhon Mark Mejia</option><option value="Dominic Noe">Dominic Noe</option><option value="Christian David Jasmin">Christian David Jasmin</option><option value="Jean Collado">Jean Collado</option><option value="Danielle Marie">Danielle Marie</option><option value="Mary Cendana">Mary Cendana</option>
+      </select>
+    </div>
+    <p class="slabel">Editing schedule for Rubelyn Aquino</p>
+    <div class="cal-head">
+    <div class="cal-who">Rubelyn Aquino<small>Admin — all days editable</small></div>
+    <div class="mnav">
+      <button class="mnav-btn" id="cp">‹</button>
+      <span class="mnav-lbl">July 2026</span>
+      <button class="mnav-btn" id="cn">›</button>
+    </div>
+  </div><div class="dow-row"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+  <div class="day-grid"><button class="day" disabled=""></button><button class="day" disabled=""></button><button class="day" disabled=""></button><button class="day today" data-d="1"><span class="dn">1</span></button><button class="day" data-d="2"><span class="dn">2</span></button><button class="day" data-d="3"><span class="dn">3</span></button><button class="day wknd" data-d="4"><span class="dn">4</span></button><button class="day wknd" data-d="5"><span class="dn">5</span></button><button class="day" data-d="6"><span class="dn">6</span></button><button class="day" data-d="7"><span class="dn">7</span></button><button class="day" data-d="8"><span class="dn">8</span></button><button class="day" data-d="9"><span class="dn">9</span></button><button class="day" data-d="10"><span class="dn">10</span></button><button class="day wknd" data-d="11"><span class="dn">11</span></button><button class="day wknd" data-d="12"><span class="dn">12</span></button><button class="day" data-d="13"><span class="dn">13</span></button><button class="day" data-d="14"><span class="dn">14</span></button><button class="day" data-d="15"><span class="dn">15</span></button><button class="day" data-d="16"><span class="dn">16</span></button><button class="day" data-d="17"><span class="dn">17</span></button><button class="day wknd" data-d="18"><span class="dn">18</span></button><button class="day wknd" data-d="19"><span class="dn">19</span></button><button class="day" data-d="20"><span class="dn">20</span></button><button class="day" data-d="21"><span class="dn">21</span></button><button class="day" data-d="22"><span class="dn">22</span></button><button class="day" data-d="23"><span class="dn">23</span></button><button class="day" data-d="24"><span class="dn">24</span></button><button class="day wknd" data-d="25"><span class="dn">25</span></button><button class="day wknd" data-d="26"><span class="dn">26</span></button><button class="day" data-d="27"><span class="dn">27</span></button><button class="day" data-d="28"><span class="dn">28</span></button><button class="day" data-d="29"><span class="dn">29</span></button><button class="day" data-d="30"><span class="dn">30</span></button><button class="day" data-d="31"><span class="dn">31</span></button></div>
+  <div class="legend"><span class="legend-i"><span class="sw" style="background:var(--office-bg);border-color:var(--office-bd)"></span>Office</span><span class="legend-i"><span class="sw" style="background:var(--wfh-bg);border-color:var(--wfh-bd)"></span>WFH</span><span class="legend-i"><span class="sw" style="background:var(--absent-bg);border-color:var(--absent-bd)"></span>Absent</span><span class="legend-i"><span class="sw" style="background:var(--undecided-bg);border-color:var(--undecided-bd)"></span>Undecided</span></div><p style="margin-top:14px;font-size:11.5px;color:var(--ink-3);font-family:var(--serif);font-style:italic">Click any day to add, edit, or clear an entry.</p></div>
+  <div id="v-dash" style="display: none;">
+    <div class="dash-bar">
+      <div class="mnav">
+        <button class="mnav-btn" id="dp">‹</button>
+        <span class="mnav-lbl">July 2026</span>
+        <button class="mnav-btn" id="dn">›</button>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn" id="dref">↻ Refresh</button>
+        <button class="btn btn-p" id="dpdf">Download PDF</button>
+      </div>
+    </div>
+    <div id="cs-sheet" class="sheet">
+      <div class="sheet-head">
+        <div>
+          <div class="sheet-title">Contractor Attendance Register — July 2026</div>
+          <div class="sheet-meta">Office, work-from-home, absence and undecided status by date</div>
+        </div>
+        <div class="sheet-leg"><span class="sl"><span class="sw" style="background:var(--office-bg);border-color:var(--office-bd)"></span>Office</span><span class="sl"><span class="sw" style="background:var(--wfh-bg);border-color:var(--wfh-bd)"></span>WFH</span><span class="sl"><span class="sw" style="background:var(--absent-bg);border-color:var(--absent-bd)"></span>Absent</span><span class="sl"><span class="sw" style="background:var(--undecided-bg);border-color:var(--undecided-bd)"></span>Undecided</span></div>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="dt">
+          <thead><tr>
+            <th class="tn">Contractor</th>
+            <th class="">1</th><th class="">2</th><th class="">3</th><th class="tw">4</th><th class="tw">5</th><th class="">6</th><th class="">7</th><th class="">8</th><th class="">9</th><th class="">10</th><th class="tw">11</th><th class="tw">12</th><th class="">13</th><th class="">14</th><th class="">15</th><th class="">16</th><th class="">17</th><th class="tw">18</th><th class="tw">19</th><th class="">20</th><th class="">21</th><th class="">22</th><th class="">23</th><th class="">24</th><th class="tw">25</th><th class="tw">26</th><th class="">27</th><th class="">28</th><th class="">29</th><th class="">30</th><th class="">31</th>
+            <th>O</th><th>W</th><th>A</th><th>U</th>
+          </tr></thead>
+          <tbody><tr><td class="tn">Rubelyn Aquino</td>
+              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
+              <td style="color:var(--office-fg)">0</td>
+              <td style="color:var(--wfh-fg)">0</td>
+              <td style="color:var(--absent-fg)">0</td>
+              <td style="color:var(--undecided-fg)">0</td>
+            </tr><tr><td class="tn">Cassy Soriano</td>
+              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
+              <td style="color:var(--office-fg)">0</td>
+              <td style="color:var(--wfh-fg)">0</td>
+              <td style="color:var(--absent-fg)">0</td>
+              <td style="color:var(--undecided-fg)">0</td>
+            </tr><tr><td class="tn">Franzh Bataan</td>
+              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
+              <td style="color:var(--office-fg)">0</td>
+              <td style="color:var(--wfh-fg)">0</td>
+              <td style="color:var(--absent-fg)">0</td>
+              <td style="color:var(--undecided-fg)">0</td>
+            </tr><tr><td class="tn">Mikkie Gueco</td>
+              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
+              <td style="color:var(--office-fg)">0</td>
+              <td style="color:var(--wfh-fg)">0</td>
+              <td style="color:var(--absent-fg)">0</td>
+              <td style="color:var(--undecided-fg)">0</td>
+            </tr><tr><td class="tn">Randell Ty</td>
+              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
+              <td style="color:var(--office-fg)">0</td>
+              <td style="color:var(--wfh-fg)">0</td>
+              <td style="color:var(--absent-fg)">0</td>
+              <td style="color:var(--undecided-fg)">0</td>
+            </tr><tr><td class="tn">Lorenzo Lioanag</td>
+              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
+              <td style="color:var(--office-fg)">0</td>
+              <td style="color:var(--wfh-fg)">0</td>
+              <td style="color:var(--absent-fg)">0</td>
+              <td style="color:var(--undecided-fg)">0</td>
+            </tr><tr><td class="tn">Jessica Zarate</td>
+              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
+              <td style="color:var(--office-fg)">0</td>
+              <td style="color:var(--wfh-fg)">0</td>
+              <td style="color:var(--absent-fg)">0</td>
+              <td style="color:var(--undecided-fg)">0</td>
+            </tr><tr><td class="tn">Aira Aguado</td>
+              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
+              <td style="color:var(--office-fg)">0</td>
+              <td style="color:var(--wfh-fg)">0</td>
+              <td style="color:var(--absent-fg)">0</td>
+              <td style="color:var(--undecided-fg)">0</td>
+            </tr><tr><td class="tn">Marc Ignacio</td>
+              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
+              <td style="color:var(--office-fg)">0</td>
+              <td style="color:var(--wfh-fg)">0</td>
+              <td style="color:var(--absent-fg)">0</td>
+              <td style="color:var(--undecided-fg)">0</td>
+            </tr><tr><td class="tn">Jan-Ray Hilomen</td>
+              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
+              <td style="color:var(--office-fg)">0</td>
+              <td style="color:var(--wfh-fg)">0</td>
+              <td style="color:var(--absent-fg)">0</td>
+              <td style="color:var(--undecided-fg)">0</td>
+            </tr><tr><td class="tn">Melody Guarin</td>
+              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
+              <td style="color:var(--office-fg)">0</td>
+              <td style="color:var(--wfh-fg)">0</td>
+              <td style="color:var(--absent-fg)">0</td>
+              <td style="color:var(--undecided-fg)">0</td>
+            </tr><tr><td class="tn">Niel Tambaoan</td>
+              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
+              <td style="color:var(--office-fg)">0</td>
+              <td style="color:var(--wfh-fg)">0</td>
+              <td style="color:var(--absent-fg)">0</td>
+              <td style="color:var(--undecided-fg)">0</td>
+            </tr><tr><td class="tn">Marc Daniel Caracas</td>
+              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
+              <td style="color:var(--office-fg)">0</td>
+              <td style="color:var(--wfh-fg)">0</td>
+              <td style="color:var(--absent-fg)">0</td>
+              <td style="color:var(--undecided-fg)">0</td>
+            </tr><tr><td class="tn">Samantha Niedez</td>
+              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
+              <td style="color:var(--office-fg)">0</td>
+              <td style="color:var(--wfh-fg)">0</td>
+              <td style="color:var(--absent-fg)">0</td>
+              <td style="color:var(--undecided-fg)">0</td>
+            </tr><tr><td class="tn">Jhon Mark Mejia</td>
+              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
+              <td style="color:var(--office-fg)">0</td>
+              <td style="color:var(--wfh-fg)">0</td>
+              <td style="color:var(--absent-fg)">0</td>
+              <td style="color:var(--undecided-fg)">0</td>
+            </tr><tr><td class="tn">Dominic Noe</td>
+              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
+              <td style="color:var(--office-fg)">0</td>
+              <td style="color:var(--wfh-fg)">0</td>
+              <td style="color:var(--absent-fg)">0</td>
+              <td style="color:var(--undecided-fg)">0</td>
+            </tr><tr><td class="tn">Christian David Jasmin</td>
+              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
+              <td style="color:var(--office-fg)">0</td>
+              <td style="color:var(--wfh-fg)">0</td>
+              <td style="color:var(--absent-fg)">0</td>
+              <td style="color:var(--undecided-fg)">0</td>
+            </tr><tr><td class="tn">Jean Collado</td>
+              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
+              <td style="color:var(--office-fg)">0</td>
+              <td style="color:var(--wfh-fg)">0</td>
+              <td style="color:var(--absent-fg)">0</td>
+              <td style="color:var(--undecided-fg)">0</td>
+            </tr><tr><td class="tn">Danielle Marie</td>
+              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
+              <td style="color:var(--office-fg)">0</td>
+              <td style="color:var(--wfh-fg)">0</td>
+              <td style="color:var(--absent-fg)">0</td>
+              <td style="color:var(--undecided-fg)">0</td>
+            </tr><tr><td class="tn">Mary Cendana</td>
+              <td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="tw" style="">·</td><td class="tw" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td><td class="" style="">·</td>
+              <td style="color:var(--office-fg)">0</td>
+              <td style="color:var(--wfh-fg)">0</td>
+              <td style="color:var(--absent-fg)">0</td>
+              <td style="color:var(--undecided-fg)">0</td>
+            </tr></tbody>
+        </table>
+      </div>
+      
+    </div>
+    <p class="foot" style="display:block">This sheet exports as a single-page landscape PDF — all contractors, day grid, monthly totals, and reasons log.</p></div>
+  <div id="v-modal"></div>
+  <div class="foot" id="page-foot" style="display: none;">Entries are recorded automatically upon save. Contact your administrator for roster changes.</div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════
+   CHANGE YOUR ADMIN PASSCODE HERE
+═══════════════════════════════════════════════════════ */
+const ADMIN_CODE = "0712";
+
+/* ═══════════════════════════════════════════════════════
+   FIREBASE DATABASE URL
+   Leave blank ("") until you set up Firebase.
+   Once you have a URL, paste it here and re-upload.
+═══════════════════════════════════════════════════════ */
+let FIREBASE_URL = "https://ph-monthly-schedule-default-rtdb.firebaseio.com"; // e.g. "https://my-app-default-rtdb.firebaseio.com"
+
+/* ═══════════════════════════════════════════════════════
+   DO NOT EDIT BELOW THIS LINE
+═══════════════════════════════════════════════════════ */
+
+const ST={
+  office:   {label:"Office",   short:"O",cls:"office"},
+  wfh:      {label:"WFH",      short:"W",cls:"wfh"},
+  absent:   {label:"Absent",   short:"A",cls:"absent"},
+  undecided:{label:"Undecided",short:"U",cls:"undecided"},
+};
+const MN=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const TODAY=new Date();
+
+let S={
+  isAdmin:false, tab:"roster",
+  roster:[], entries:{},
+  name:"", editName:"",
+  year:TODAY.getFullYear(), month:TODAY.getMonth(),
+  modal:null, reason:"",
+  multiOffice:false, multiSelected:new Set(),
+};
+
+/* ── DOM ── */
+const $sub   =document.getElementById("lh-sub");
+const $notice=document.getElementById("notice-bar");
+const $sb    =document.getElementById("sync-bar");
+const $sdot  =document.getElementById("sdot");
+const $smsg  =document.getElementById("smsg");
+const $lhr   =document.getElementById("lh-right");
+const $foot  =document.getElementById("page-foot");
+const $modal =document.getElementById("v-modal");
+const VIEWS  =["gate","setup","con","roster","edit","dash"].map(id=>document.getElementById("v-"+id));
+
+/* ── helpers ── */
+function pad(n){return String(n).padStart(2,"0")}
+function dkey(y,m,d){return y+"-"+pad(m+1)+"-"+pad(d)}
+function dim(y,m){return new Date(y,m+1,0).getDate()}
+function fdow(y,m){return new Date(y,m,1).getDay()}
+function wknd(d){const w=new Date(S.year,S.month,d).getDay();return w===0||w===6}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function shiftM(d){let m=S.month+d,y=S.year;if(m<0){m=11;y--}if(m>11){m=0;y++}S.month=m;S.year=y}
+function lsGet(k){try{return localStorage.getItem(k)||""}catch(e){return""}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function ssGet(k){try{return sessionStorage.getItem(k)||""}catch(e){return""}}
+function ssSet(k,v){try{sessionStorage.setItem(k,v)}catch(e){}}
+function showOnly(id){VIEWS.forEach(v=>v.style.display=v.id==="v-"+id?"":"none")}
+function syncing(m){$sb.style.display="";$sb.className="sync-bar";$sdot.className="sdot spin";$smsg.textContent=m}
+function syncOk(m){$sb.style.display="";$sb.className="sync-bar";$sdot.className="sdot";$smsg.textContent=m||"Ready";setTimeout(()=>$sb.style.display="none",2200)}
+function syncErr(m){$sb.style.display="";$sb.className="sync-bar err";$sdot.className="sdot err";$smsg.textContent=m}
+
+/* ── Firebase DB ──
+   Uses Firebase Realtime Database REST API.
+   No SDK needed — just plain fetch calls to /ar.json
+   Firebase test-mode allows reads/writes from any origin. */
+function hasDB(){
+  // Check runtime state first, then localStorage fallback
+  if(FIREBASE_URL) return true;
+  const saved=lsGet("ar_fburl");
+  if(saved){FIREBASE_URL=saved;return true}
+  return false;
+}
+
+async function dbRead(){
+  syncing("Loading data…");
+  const r=await fetch(FIREBASE_URL+"/ar.json");
+  if(!r.ok) throw new Error("HTTP "+r.status);
+  const d=await r.json();
+  syncOk("Loaded");
+  return d||{};
+}
+
+async function pull(){
+  if(!hasDB()){S.roster=[];S.entries={};return true}
+  try{
+    const r=await fetch(FIREBASE_URL+"/ar.json");
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    const d=await r.json()||{};
+    // Roster stored at /ar/roster
+    S.roster=Array.isArray(d.roster)?d.roster:[];
+    // Entries stored per-contractor at /ar/entries/{name}/{datekey}
+    S.entries={};
+    if(d.entries&&typeof d.entries==="object"){
+      Object.keys(d.entries).forEach(name=>{
+        const days=d.entries[name];
+        if(days&&typeof days==="object"){
+          Object.keys(days).forEach(dk=>{
+            S.entries[name+"|"+dk]=days[dk];
+          });
+        }
+      });
+    }
+    syncOk("Loaded");
+    return true;
+  }catch(e){
+    syncErr("Could not load — "+e.message);
+    return false;
+  }
+}
+
+async function pushRoster(){
+  // Only admin pushes roster changes
+  if(!hasDB()) return;
+  try{
+    syncing("Saving…");
+    const r=await fetch(FIREBASE_URL+"/ar/roster.json",{
+      method:"PUT",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(S.roster)
+    });
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    syncOk("Saved ✓");
+  }catch(e){syncErr("Could not save — "+e.message)}
+}
+
+async function pushEntries(name){
+  // Each contractor writes ONLY their own entries — never touches anyone else's
+  if(!hasDB()) return;
+  try{
+    syncing("Saving…");
+    // Collect only this contractor's entries
+    const myEntries={};
+    Object.keys(S.entries).forEach(k=>{
+      const [n,dk]=k.split("|");
+      if(n===name){
+        if(!myEntries[n]) myEntries[n]={};
+        myEntries[n][dk]=S.entries[k];
+      }
+    });
+    const safeName=name.replace(/[.#$\[\]\/]/g,"_");
+    const r=await fetch(FIREBASE_URL+"/ar/entries/"+encodeURIComponent(safeName)+".json",{
+      method:"PUT",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(myEntries[name]||{})
+    });
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    syncOk("Saved ✓");
+  }catch(e){syncErr("Could not save — "+e.message)}
+}
+
+// Legacy push kept for admin edit entries
+async function push(){
+  if(!hasDB()) return;
+  await pushRoster();
+}
+
+/* ── init ── */
+async function init(){
+  // Contractor view only on load — no Admin button visible
+  $notice.style.display="none";
+  $foot.style.display="block";
+  $sub.textContent="Monthly schedule submission — contractor entry";
+  $lhr.innerHTML="";
+  document.getElementById("btn-exit").onclick=()=>{S.isAdmin=false;renderAll()};
+
+  // Secret: click the AR badge 5 times quickly to open admin gate
+  let clicks=0,timer=null;
+  document.querySelector(".lh-badge").addEventListener("click",()=>{
+    clicks++;
+    clearTimeout(timer);
+    if(clicks>=5){clicks=0;showGate();}
+    else timer=setTimeout(()=>{clicks=0},1500);
+  });
+
+  showOnly("con");
+  if(!hasDB()){
+    syncOk("Ready");
+    document.getElementById("v-con").innerHTML=`<div class="empty" style="margin-top:32px">This register is being set up. Please check back shortly.</div>`;
+    return;
+  }
+  syncing("Loading…");
+  const ok=await pull();
+  if(ok) renderCon();
+}
+
+/* ── routing ── */
+async function renderAll(){
+  const admin=S.isAdmin;
+  $notice.style.display=admin?"flex":"none";
+  $foot.style.display=admin?"none":"block";
+  if(admin){
+    $sub.textContent="Administrator overview — private session";
+    const allTabs=["setup","roster","edit","dash"];
+    const allLbls=["Setup","Roster","Edit Entries","Dashboard"];
+    $lhr.innerHTML=`<div class="tabs">${allTabs.map((t,i)=>`<button class="tab${S.tab===t?" on":""}" data-t="${t}">${allLbls[i]}</button>`).join("")}</div>`;
+    $lhr.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;renderAll()});
+    document.getElementById("btn-exit").onclick=()=>{S.isAdmin=false;renderAll()};
+  } else {
+    $sub.textContent="Monthly schedule submission — contractor entry";
+    $lhr.innerHTML=``;
+  }
+  if(!admin){showOnly("con");renderCon();return}
+  if(S.tab==="setup"){showOnly("setup");renderSetup();return}
+  // Pull fresh data before rendering any data tab
+  await pull();
+  if(S.tab==="roster"){showOnly("roster");renderRoster();return}
+  if(S.tab==="edit"){showOnly("edit");renderEdit();return}
+  if(S.tab==="dash"){showOnly("dash");renderDash();return}
+}
+
+/* ── gate ── */
+function showGate(){
+  showOnly("gate");
+  document.getElementById("v-gate").innerHTML=`
+    <div class="gate">
+      <p>Enter the administrator passcode to access roster management and the dashboard.</p>
+      <input type="password" id="gin" placeholder="Passcode" inputmode="numeric" autocomplete="off"/>
+      <div class="gate-err" id="gerr"></div>
+      <button class="btn btn-p" id="ggo" style="width:100%;justify-content:center">Enter</button>
+      <div style="margin-top:16px"><button class="btn-g" id="gback">← Back to entry</button></div>
+    </div>`;
+  const inp=document.getElementById("gin"); inp.focus();
+  function tryGate(){
+    if(inp.value===ADMIN_CODE){
+      S.isAdmin=true;
+      S.tab=hasDB()?"roster":"setup";
+      renderAll();
+    } else {
+      document.getElementById("gerr").textContent="Incorrect passcode.";
+      inp.value=""; inp.focus();
+    }
+  }
+  document.getElementById("ggo").onclick=tryGate;
+  inp.onkeydown=e=>{if(e.key==="Enter")tryGate()};
+  document.getElementById("gback").onclick=()=>{S.isAdmin=false;renderAll()};
+}
+
+/* ── setup ── */
+function renderSetup(){
+  const existingUrl = FIREBASE_URL || lsGet("ar_fburl");
+  document.getElementById("v-setup").innerHTML=`
+    <div class="setup-wrap">
+      <h2>Database Setup</h2>
+      <p class="intro">Connect a free Firebase database so all contractors can access this register from any device — no account needed on their end. This takes about 3 minutes and is done only once.</p>
+
+      <div class="sbox">
+        <h3>Step 1 — Create a free Firebase project</h3>
+        <ol>
+          <li>Go to <a href="https://console.firebase.google.com" target="_blank" style="color:var(--accent-2);font-weight:600">console.firebase.google.com</a> and sign in with any Google account</li>
+          <li>Click <strong>Add project</strong>, give it any name, click through and hit <strong>Create project</strong></li>
+          <li>Once inside, click <strong>Build</strong> in the left sidebar → <strong>Realtime Database</strong></li>
+          <li>Click <strong>Create Database</strong>, choose any location, select <strong>Start in test mode</strong>, click <strong>Enable</strong></li>
+          <li>You will see a URL at the top of the database page that looks like:<br>
+            <code style="background:var(--accent-soft);padding:3px 8px;border-radius:2px;font-size:12px;display:inline-block;margin-top:6px">https://your-project-default-rtdb.firebaseio.com</code>
+          </li>
+          <li>Copy that URL</li>
+        </ol>
+      </div>
+
+      <div class="sbox">
+        <h3>Step 2 — Paste your database URL and download the ready-to-upload file</h3>
+        <p>Paste the URL you copied from Firebase and click Connect. Once connected, download the updated file and upload it to Netlify.</p>
+        <div class="sfield">
+          <input type="text" id="s-url" placeholder="https://your-project-default-rtdb.firebaseio.com" autocomplete="off" value="${esc(existingUrl)}"/>
+          <button class="btn btn-p" id="s-connect">Connect</button>
+        </div>
+        <div class="serr" id="s-err"></div>
+        <div class="screds" id="s-success" style="${existingUrl?"display:block":"display:none"}">
+          <div class="screds-title">✓ Connected successfully</div>
+          <div class="scred-row">
+            <span>Your Firebase URL</span>
+            <code class="scred-val" id="s-url-display">${esc(existingUrl)}</code>
+          </div>
+          <p class="scred-note">Your database is connected. Download the updated file below — it has your Firebase URL already built in — then upload it to Netlify to share with contractors.</p>
+          <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn btn-p" id="s-download">⬇ Download ready-to-upload file</button>
+            <button class="btn" id="s-continue">Continue to Roster →</button>
+          </div>
+          <p class="scred-note" style="margin-top:12px">Upload the downloaded file to <a href="https://netlify.com/drop" target="_blank" style="color:var(--accent-2);font-weight:600">netlify.com/drop</a> to get a shareable link. Anyone who opens that link goes straight to the contractor entry — no setup, no login.</p>
+        </div>
+      </div>
+    </div>`;
+
+  // If URL already known, bind the buttons immediately
+  if(existingUrl){
+    FIREBASE_URL=existingUrl;
+    bindSetupButtons(existingUrl);
+  }
+
+  document.getElementById("s-connect").onclick=async()=>{
+    const url=document.getElementById("s-url").value.trim().replace(/\/$/,"");
+    const err=document.getElementById("s-err");
+    err.textContent="";
+    if(!url){err.textContent="Please paste your Firebase URL first.";return}
+    if(!url.startsWith("https://")||!url.includes("firebaseio.com")){
+      err.textContent="That doesn't look right — it should start with https:// and contain firebaseio.com";return
+    }
+    syncing("Testing connection…");
+    try{
+      const r=await fetch(url+"/ar.json",{
+        method:"PUT",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({roster:S.roster,entries:S.entries})
+      });
+      if(!r.ok) throw new Error("HTTP "+r.status+" — make sure your database is in test mode");
+      FIREBASE_URL=url;
+      lsSet("ar_fburl",url);
+      syncOk("Connected ✓");
+      document.getElementById("s-url-display").textContent=url;
+      document.getElementById("s-success").style.display="block";
+      bindSetupButtons(url);
+    }catch(e){
+      syncErr("Connection failed");
+      err.textContent="Could not connect: "+e.message+". Make sure you selected 'test mode' and copied the full URL.";
+    }
+  };
+}
+
+function bindSetupButtons(url){
+  const dl=document.getElementById("s-download");
+  const ct=document.getElementById("s-continue");
+  if(dl) dl.onclick=()=>{
+    const src=document.documentElement.outerHTML;
+    const updated=src.replace(
+      /let FIREBASE_URL\s*=\s*"[^"]*"/,
+      'let FIREBASE_URL = "'+url+'"'
+    );
+    const blob=new Blob([updated],{type:"text/html"});
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download="attendance-register.html";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  if(ct) ct.onclick=()=>{S.tab="roster";renderAll()};
+}
+
+/* ── contractor view ── */
+function renderCon(){
+  const locked=ssGet("ar_name");
+  if(locked&&S.roster.includes(locked)) S.name=locked;
+  const isLocked=!!(locked&&S.roster.includes(locked));
+  const el=document.getElementById("v-con");
+  if(!S.roster.length){
+    el.innerHTML=`<div class="empty" style="margin-top:32px">No contractors on the roster yet. Please contact your administrator.</div>`;
+    return;
+  }
+  let h=`<p class="slabel">Step 1 — Select your name</p>
+    <div style="margin-bottom:26px">
+      <label class="flabel" style="display:block;margin-bottom:8px">Your name</label>`;
+  if(isLocked){
+    // Name confirmed — show only their name, no dropdown
+    h+=`<div class="name-locked">${esc(S.name)}<span class="name-locked-badge">Confirmed</span></div>`;
+  } else if(S.name){
+    // Name selected but not yet confirmed — show confirm button
+    h+=`<select class="big-sel" id="nsel">
+      <option value="" disabled>Choose from the roster…</option>
+      ${S.roster.map(n=>`<option value="${esc(n)}" ${S.name===n?"selected":""}>${esc(n)}</option>`).join("")}
+    </select>
+    <div style="margin-top:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <button class="btn btn-p" id="nconfirm">Confirm my name</button>
+      <span style="font-size:11.5px;color:var(--ink-3);font-family:var(--serif);font-style:italic">Once confirmed you cannot switch to another name</span>
+    </div>`;
+  } else {
+    // No name selected yet — show dropdown only
+    h+=`<select class="big-sel" id="nsel">
+      <option value="" disabled selected>Choose from the roster…</option>
+      ${S.roster.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join("")}
+    </select>`;
+  }
+  h+=`</div>`;
+  if(isLocked){
+    h+=`<p class="slabel">Step 2 — Mark each day for ${esc(S.name)}</p>`+calHTML(false);
+  }
+  el.innerHTML=h;
+  const sel=document.getElementById("nsel");
+  if(sel) sel.onchange=function(){S.name=this.value;renderCon()};
+  const confirmBtn=document.getElementById("nconfirm");
+  if(confirmBtn) confirmBtn.onclick=()=>{ssSet("ar_name",S.name);renderCon()};
+  if(isLocked) bindCal(false);
+}
+
+/* ── calendar ── */
+function calHTML(adm){
+  const nm=adm?S.editName:S.name;
+  const y=S.year,m=S.month,nd=dim(y,m),st=fdow(y,m);
+  const multiMode=S.multiOffice&&!adm;
+  let h=`<div class="cal-head">
+    <div class="cal-who">${esc(nm)}<small>${adm?"Admin — all days editable":"Monthly attendance entry"}</small></div>
+    <div class="mnav">
+      <button class="mnav-btn" id="cp">&#8249;</button>
+      <span class="mnav-lbl">${MN[m]} ${y}</span>
+      <button class="mnav-btn" id="cn">&#8250;</button>
+    </div>
+  </div>`;
+  if(!adm){
+    h+=`<div style="margin-bottom:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <button id="multi-toggle" class="btn${multiMode?" btn-p":""}" style="font-size:11px;height:30px;padding:0 12px">
+        ${multiMode?"✓ Multi-Office mode ON — click days to mark":"Select multiple Office days"}
+      </button>
+      ${multiMode?`<button id="multi-save" class="btn btn-p" style="font-size:11px;height:30px;padding:0 12px">Save all selected</button>`:""}
+      <span style="font-size:11px;color:var(--ink-3);font-family:var(--serif);font-style:italic">${multiMode?"Click any unmarked day to select/deselect it":"Enable to mark multiple days as Office at once"}</span>
+    </div>`;
+  }
+  h+=`<div class="dow-row">${DOW.map(d=>`<span>${d}</span>`).join("")}</div>
+  <div class="day-grid">`;
+  for(let i=0;i<st;i++) h+=`<button class="day" disabled></button>`;
+  for(let d=1;d<=nd;d++){
+    const k=nm+"|"+dkey(y,m,d);
+    const e=S.entries[k]; const s=e?ST[e.status]:null;
+    const isT=TODAY.getFullYear()===y&&TODAY.getMonth()===m&&TODAY.getDate()===d;
+    const saved=!!s&&!adm;
+    const selected=!adm&&multiMode&&S.multiSelected&&S.multiSelected.has(d);
+    const cls=["day",isT?"today":"",wknd(d)?"wknd":"",s?"hs s-"+s.cls:"",saved?"locked":"",selected?"multi-sel":""].filter(Boolean).join(" ");
+    h+=`<button class="${cls}" ${saved?"disabled":`data-d="${d}"`}><span class="dn">${d}</span>${s?`<span class="ds">${s.label}</span>`:selected?`<span class="ds" style="color:var(--office-fg)">Office</span>`:""}</button>`;
+  }
+  h+=`</div>
+  <div class="legend">${Object.entries(ST).map(([k,s])=>`<span class="legend-i"><span class="sw" style="background:var(--${s.cls}-bg);border-color:var(--${s.cls}-bd)"></span>${s.label}</span>`).join("")}</div>`;
+  if(!adm) h+=`<p style="margin-top:14px;font-size:11.5px;color:var(--ink-3);font-family:var(--serif);font-style:italic">Saved entries are final and cannot be edited. Contact your administrator for corrections.</p>`;
+  else h+=`<p style="margin-top:14px;font-size:11.5px;color:var(--ink-3);font-family:var(--serif);font-style:italic">Click any day to add, edit, or clear an entry.</p>`;
+  return h;
+}
+
+function bindCal(adm){
+  document.getElementById("cp").onclick=()=>{shiftM(-1);$modal.innerHTML="";S.modal=null;adm?renderEdit():renderCon()};
+  document.getElementById("cn").onclick=()=>{shiftM(1);$modal.innerHTML="";S.modal=null;adm?renderEdit():renderCon()};
+
+  if(!adm){
+    const tog=document.getElementById("multi-toggle");
+    if(tog) tog.onclick=()=>{
+      S.multiOffice=!S.multiOffice;
+      S.multiSelected=new Set();
+      renderCon();
+    };
+    const saveBtn=document.getElementById("multi-save");
+    if(saveBtn) saveBtn.onclick=async()=>{
+      if(!S.multiSelected||S.multiSelected.size===0) return;
+      const nm=S.name;
+      S.multiSelected.forEach(d=>{
+        S.entries[nm+"|"+dkey(S.year,S.month,d)]={status:"office",reason:""};
+      });
+      await pushEntries(nm);
+      S.multiOffice=false;
+      S.multiSelected=new Set();
+      renderCon();
+    };
+  }
+
+  document.querySelectorAll(".day[data-d]").forEach(b=>b.onclick=()=>{
+    const day=parseInt(b.dataset.d);
+    if(!adm&&S.multiOffice){
+      // Multi-select mode: toggle selection
+      if(!S.multiSelected) S.multiSelected=new Set();
+      if(S.multiSelected.has(day)) S.multiSelected.delete(day);
+      else S.multiSelected.add(day);
+      renderCon();
+    } else {
+      openPanel(day,adm);
+    }
+  });
+}
+
+/* ── day panel ── */
+function openPanel(day,adm){
+  const nm=adm?S.editName:S.name;
+  const k=nm+"|"+dkey(S.year,S.month,day);
+  const ex=S.entries[k];
+  S.modal={day,status:ex?ex.status:"office",adm};
+  S.reason=ex?ex.reason||"":"";
+  renderPanel(nm);
+}
+
+function renderPanel(nm){
+  const m=S.modal;
+  const ex=S.entries[nm+"|"+dkey(S.year,S.month,m.day)];
+  const nr=m.status!=="office";
+  const ph=m.status==="wfh"?"e.g. internet maintenance, working near client":m.status==="absent"?"e.g. sick leave, emergency, approved leave":"e.g. awaiting schedule confirmation";
+  $modal.innerHTML=`
+    <div class="epanel">
+      <div class="etitle">${m.adm?"Editing: ":""}${esc(nm)} &mdash; ${MN[S.month]} ${m.day}, ${S.year}${m.adm&&ex?` <span style="font-size:10.5px;font-family:var(--sans);font-weight:700;color:var(--gold);margin-left:8px;text-transform:uppercase;letter-spacing:.05em">Existing entry</span>`:""}
+      </div>
+      <div class="pills">${Object.entries(ST).map(([k,s])=>`<button class="pill ${m.status===k?"on-"+s.cls:""}" data-s="${k}">${s.label}</button>`).join("")}</div>
+      ${nr?`<div style="margin-bottom:16px"><label class="flabel">Reason for this entry</label><textarea class="rbox" id="ri" rows="2" placeholder="${esc(ph)}">${esc(S.reason)}</textarea></div>`:""}
+      <div class="pactions">
+        ${m.adm&&ex?`<button class="btn-g" id="pcl" style="color:var(--absent-fg)">Clear entry</button>`:""}
+        <button class="btn" id="pca">Cancel</button>
+        <button class="btn btn-p" id="psa">${m.adm?"Save changes":"Save entry"}</button>
+      </div>
+    </div>`;
+  document.querySelectorAll(".pill").forEach(b=>b.onclick=()=>{
+    const ta=document.getElementById("ri");if(ta)S.reason=ta.value;
+    S.modal.status=b.dataset.s;renderPanel(nm);
+  });
+  const ta=document.getElementById("ri");if(ta)ta.oninput=()=>{S.reason=ta.value};
+  document.getElementById("pca").onclick=()=>{$modal.innerHTML="";S.modal=null};
+  const cl=document.getElementById("pcl");
+  if(cl)cl.onclick=async()=>{
+    delete S.entries[nm+"|"+dkey(S.year,S.month,m.day)];
+    await pushEntries(nm);$modal.innerHTML="";S.modal=null;renderEdit();
+  };
+  document.getElementById("psa").onclick=async()=>{
+    // Reason is required for non-office statuses
+    if(m.status!=="office" && !(S.reason||"").trim()){
+      const ta=document.getElementById("ri");
+      if(ta){
+        ta.style.borderColor="var(--absent-fg)";
+        ta.style.boxShadow="0 0 0 3px var(--absent-bg)";
+        ta.placeholder="Reason is required — please describe why";
+        ta.focus();
+      }
+      return;
+    }
+    S.entries[nm+"|"+dkey(S.year,S.month,m.day)]={
+      status:m.status,
+      reason:m.status==="office"?"":(S.reason||"").trim()
+    };
+    await pushEntries(nm);
+    if(!m.adm) ssSet("ar_name",nm);
+    $modal.innerHTML="";S.modal=null;
+    m.adm?renderEdit():renderCon();
+  };
+}
+
+/* ── admin: roster ── */
+function renderRoster(){
+  const el=document.getElementById("v-roster");
+  let h=`<p class="slabel">Manage contractor roster</p>
+    <div class="roster-bar">
+      <input type="text" id="nn" placeholder="Contractor full name"/>
+      <button class="btn btn-p" id="addbtn">Add to roster</button>
+    </div>`;
+  if(!S.roster.length){
+    h+=`<div class="empty">Roster is empty. Add contractor names above — they will appear in the contractor entry dropdown immediately.</div>`;
+  }else{
+    h+=`<table class="rt"><thead><tr><th>#</th><th>Name</th><th class="r"></th></tr></thead><tbody>
+      ${S.roster.map((n,i)=>`<tr>
+        <td style="color:var(--ink-3);font-family:var(--sans);font-size:11px;width:30px">${i+1}</td>
+        <td>${esc(n)}</td>
+        <td class="r"><button class="btn-g" data-rm="${esc(n)}">Remove</button></td>
+      </tr>`).join("")}
+    </tbody></table>`;
+  }
+  el.innerHTML=h;
+  async function addN(){
+    const inp=document.getElementById("nn");
+    const n=(inp.value||"").trim();
+    if(!n||S.roster.includes(n)){inp.value="";return}
+    S.roster.push(n);await pushRoster();inp.value="";renderRoster();
+  }
+  document.getElementById("addbtn").onclick=addN;
+  document.getElementById("nn").onkeydown=e=>{if(e.key==="Enter")addN()};
+  document.querySelectorAll("[data-rm]").forEach(b=>b.onclick=async()=>{
+    S.roster=S.roster.filter(x=>x!==b.dataset.rm);await pushRoster();renderRoster();
+  });
+}
+
+/* ── admin: edit entries ── */
+function renderEdit(){
+  const el=document.getElementById("v-edit");
+  if(!S.roster.length){el.innerHTML=`<div class="empty">No contractors on the roster yet. Add names from the Roster tab first.</div>`;return}
+  if(!S.editName||!S.roster.includes(S.editName)) S.editName=S.roster[0];
+  el.innerHTML=`<p class="slabel">Select contractor to edit</p>
+    <div style="margin-bottom:26px">
+      <label class="flabel" style="display:block;margin-bottom:8px">Contractor</label>
+      <select class="big-sel" id="esel">
+        ${S.roster.map(n=>`<option value="${esc(n)}" ${S.editName===n?"selected":""}>${esc(n)}</option>`).join("")}
+      </select>
+    </div>
+    <p class="slabel">Editing schedule for ${esc(S.editName)}</p>
+    ${calHTML(true)}`;
+  document.getElementById("esel").onchange=function(){S.editName=this.value;$modal.innerHTML="";S.modal=null;renderEdit()};
+  bindCal(true);
+}
+
+/* ── admin: dashboard ── */
+function renderDash(){
+  const el=document.getElementById("v-dash");
+  if(!S.roster.length){el.innerHTML=`<div class="empty">No contractors on the roster. Add names from the Roster tab first.</div>`;return}
+  const y=S.year,m=S.month,nd=dim(y,m);
+  const days=[...Array(nd).keys()].map(i=>i+1);
+  const sum={};
+  S.roster.forEach(n=>{sum[n]={office:0,wfh:0,absent:0,undecided:0}});
+  Object.entries(S.entries).forEach(([k,v])=>{const n=k.split("|")[0];if(sum[n]&&v.status)sum[n][v.status]++});
+  const reasons=[];
+  Object.entries(S.entries).forEach(([k,v])=>{
+    const[n,dt]=k.split("|");
+    if(v.status!=="office"&&v.reason) reasons.push({name:n,date:dt,status:v.status,reason:v.reason});
+  });
+  reasons.sort((a,b)=>a.date.localeCompare(b.date)||a.name.localeCompare(b.name));
+
+  el.innerHTML=`
+    <div class="dash-bar">
+      <div class="mnav">
+        <button class="mnav-btn" id="dp">&#8249;</button>
+        <span class="mnav-lbl">${MN[m]} ${y}</span>
+        <button class="mnav-btn" id="dn">&#8250;</button>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn" id="dref">↻ Refresh</button>
+        <button class="btn btn-p" id="dpdf">Download PDF</button>
+      </div>
+    </div>
+    <div id="cs-sheet" class="sheet">
+      <div class="sheet-head">
+        <div>
+          <div class="sheet-title">Contractor Attendance Register &mdash; ${MN[m]} ${y}</div>
+          <div class="sheet-meta">Office, work-from-home, absence and undecided status by date</div>
+        </div>
+        <div class="sheet-leg">${Object.entries(ST).map(([k,s])=>`<span class="sl"><span class="sw" style="background:var(--${s.cls}-bg);border-color:var(--${s.cls}-bd)"></span>${s.label}</span>`).join("")}</div>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="dt">
+          <thead><tr>
+            <th class="tn">Contractor</th>
+            ${days.map(d=>`<th class="${wknd(d)?"tw":""}">${d}</th>`).join("")}
+            <th>O</th><th>W</th><th>A</th><th>U</th>
+          </tr></thead>
+          <tbody>${S.roster.map(name=>{
+            const sm=sum[name];
+            return`<tr><td class="tn">${esc(name)}</td>
+              ${days.map(d=>{
+                const k=name+"|"+dkey(y,m,d);
+                const e=S.entries[k];const s=e?ST[e.status]:null;
+                const sty=s?`background:var(--${s.cls}-bg);color:var(--${s.cls}-fg);`:"";
+                return`<td class="${wknd(d)&&!s?"tw":""}" style="${sty}">${s?s.short:"·"}</td>`;
+              }).join("")}
+              <td style="color:var(--office-fg)">${sm.office}</td>
+              <td style="color:var(--wfh-fg)">${sm.wfh}</td>
+              <td style="color:var(--absent-fg)">${sm.absent}</td>
+              <td style="color:var(--undecided-fg)">${sm.undecided}</td>
+            </tr>`;
+          }).join("")}</tbody>
+        </table>
+      </div>
+      ${reasons.length?`<div class="reasons-block">
+        <div class="reasons-title">Reasons on file &mdash; WFH, Absence &amp; Undecided</div>
+        <div class="reasons-grid">${reasons.map(r=>`<p class="rline"><span class="rd">${r.date.slice(8)}</span> ${esc(r.name)} &mdash; <span class="rs" style="color:var(--${ST[r.status].cls}-fg)">${ST[r.status].label}</span>: ${esc(r.reason)}</p>`).join("")}</div>
+      </div>`:""}
+    </div>
+    <p class="foot" style="display:block">This sheet exports as a single-page landscape PDF — all contractors, day grid, monthly totals, and reasons log.</p>`;
+
+  document.getElementById("dp").onclick=()=>{shiftM(-1);renderDash()};
+  document.getElementById("dn").onclick=()=>{shiftM(1);renderDash()};
+  document.getElementById("dref").onclick=async()=>{syncing("Refreshing…");await pull();renderDash()};
+  document.getElementById("dpdf").onclick=exportPDF;
+}
+
+/* ── PDF ── */
+async function exportPDF(){
+  const btn=document.getElementById("dpdf");
+  const node=document.getElementById("cs-sheet");
+  if(!node||typeof html2canvas==="undefined"||!window.jspdf){alert("PDF library not loaded yet — please wait and try again.");return}
+  btn.disabled=true;btn.textContent="Exporting…";
+  try{
+    const canvas=await html2canvas(node,{scale:2,backgroundColor:"#ffffff"});
+    const img=canvas.toDataURL("image/png");
+    const{jsPDF}=window.jspdf;
+    const pdf=new jsPDF({orientation:"landscape",unit:"pt",format:"a4"});
+    const pw=pdf.internal.pageSize.getWidth(),ph=pdf.internal.pageSize.getHeight();
+    let iw=pw-40,ih=(canvas.height*iw)/canvas.width;
+    if(ih>ph-40){ih=ph-40;iw=(canvas.width*ih)/canvas.height}
+    pdf.addImage(img,"PNG",(pw-iw)/2,(ph-ih)/2,iw,ih);
+    pdf.save("attendance-"+S.year+"-"+pad(S.month+1)+".pdf");
+  }catch(e){console.error(e);alert("PDF export failed. Please try again.")}
+  btn.disabled=false;btn.textContent="Download PDF";
+}
+
+init();
+</script>
+
+
+</body></html>
